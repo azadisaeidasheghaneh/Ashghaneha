@@ -226,7 +226,7 @@ function surprise(list){const o=el('div',null,{className:'full',id:'gift'});
    o.append(el('button','بستن 🤍',{onclick:()=>o.remove()}))}});
  o.append(el('div','💌',{className:'env'}),el('h2',who(list[0][1].by)+' برات یه چیزی گذاشته…'),open);document.body.append(o)}
 const draw3=draw;draw=()=>{const since=+(pref('seen_'+tab)||0);
- const fresh=ready&&items['name_'+me]?Object.entries(items).filter(([,v])=>v.at>since&&v.by&&v.by!=me&&kindOf(v)==tab).sort((a,b)=>b[1].at-a[1].at):[];
+ const fresh=ready&&items['name_'+me]?Object.entries(items).filter(([,v])=>(v.got||v.at)>since&&v.by&&v.by!=me&&kindOf(v)==tab).sort((a,b)=>b[1].at-a[1].at):[];
  draw3();if(ready&&items['name_'+me]&&tab=='names')namesPage($('view'));
  if(fresh.length&&!document.getElementById('gift'))surprise(fresh)};
 const hash=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('us:'+t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -244,4 +244,46 @@ const menu0=menu;menu=()=>{menu0();const M=document.getElementById('menu');
  M.append(el('button','💾 پشتیبان‌گیری از نوشته‌ها',{onclick:()=>{const a=el('a',null,{href:URL.createObjectURL(new Blob([JSON.stringify(items)],{type:'application/json'})),download:'asheghaneh-backup.json'});a.click()}}),
  picker('.json,application/json',async f=>{try{Object.assign(items,JSON.parse(await f.text()));localStorage.setItem('u2',JSON.stringify(items));M.remove();draw()}catch(e){alert('فایل پشتیبان خوانده نشد.')}},'📂 برگرداندن پشتیبان'))};
 document.getElementById('fab').onclick=()=>menu();draw();
+</script><script>
+const URL_='https://fjtijyvqhtnckqalaffo.supabase.co',KEY='sb_publishable_K-Jhft884oLCOduFO9QrkQ_FWpJtNUB';
+const load=k=>{try{return JSON.parse(localStorage.getItem('u2_'+k))}catch(e){return null}},keep=(k,v)=>localStorage.setItem('u2_'+k,JSON.stringify(v));
+let ses=load('session'),queue=load('queue')||{},sent=load('sent')||{},busy=false;
+const store=()=>localStorage.setItem('u2',JSON.stringify(items));
+const state=el('div',null,{id:'sync'});state.style.cssText='text-align:center;font-size:13px;color:#ffd9a0';nowEl.after(state);
+const put0=put;put=(id,v)=>{queue[id]=Date.now()+Math.random();keep('queue',queue);put0(id,v);sync()};
+assets={upload:async f=>{await navigator.serviceWorker.ready;const id='m'+Date.now()+Math.random().toString(36).slice(2,8);await(await caches.open('u2-media')).put(location.origin+'/_blob/'+id,new Response(f,{headers:{'Content-Type':f.type}}));return{id}}};
+async function auth(type,body){const r=await fetch(URL_+'/auth/v1/token?grant_type='+type,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();
+ if(!r.ok){const e=new Error(j.msg||j.error_description||r.status);e.status=r.status;throw e}
+ ses={token:j.access_token,refresh:j.refresh_token,until:Date.now()+(j.expires_in-60)*1000,id:j.user.id};keep('session',ses)}
+async function api(path,opt={}){const r=await fetch(URL_+path,{...opt,headers:{apikey:KEY,Authorization:'Bearer '+ses.token,...opt.headers}});if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,120));return r}
+function adopt(){me=ses.id;for(const [id,v] of Object.entries(items)){if(v.by=='local'){v.by=me;queue[id]=Date.now()}
+  const m=/^(name|nick)_local$/.exec(id);if(m){items[m[1]+'_'+me]=v;delete items[id];delete queue[id];queue[m[1]+'_'+me]=Date.now()}else if(['start','meet'].includes(id)||id.startsWith('photo_'))queue[id]=Date.now()}
+ store();keep('queue',queue)}
+const mediaOf=v=>v&&(v.media||(v.type=='photo'?v.text:null));
+async function sync(){if(busy||!ses)return;if(!navigator.onLine){state.textContent='✈️ آفلاین؛ '+Object.keys(queue).length.toLocaleString('fa')+' مورد منتظر ارسال';return}
+ busy=true;let changed=false;try{
+  if(Date.now()>ses.until)await auth('refresh_token',{refresh_token:ses.refresh});
+  const cache=await caches.open('u2-media'),url=id=>location.origin+'/_blob/'+id;
+  for(const id of Object.keys(queue)){const stamp=queue[id],v=items[id],m=mediaOf(v);
+   if(m&&!sent[m]){const r=await cache.match(url(m));if(r){const b=await r.blob();await api('/storage/v1/object/media/'+m,{method:'POST',headers:{'Content-Type':b.type||'application/octet-stream','x-upsert':'true'},body:b});sent[m]=1;keep('sent',sent)}}
+   const data=v?{...v}:null;if(data)delete data.got;
+   await api('/rest/v1/items',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({id,data})});
+   if(queue[id]==stamp){delete queue[id];keep('queue',queue)}}
+  for(let from=0;;from+=500){const rows=await(await api('/rest/v1/items?select=id,data&order=id&limit=500&offset='+from)).json();
+   for(const {id,data} of rows){if(queue[id])continue;const old=items[id]&&{...items[id]};if(old)delete old.got;
+    if(!data){if(old){delete items[id];changed=true}}else if(!old||JSON.stringify(Object.entries(old).sort())!=JSON.stringify(Object.entries(data).sort())){items[id]={...data,got:Date.now()};changed=true}
+    else continue}
+   if(rows.length<500)break}
+  if(changed)store();
+  for(const v of Object.values(items)){const m=mediaOf(v);if(m&&!await cache.match(url(m))){try{const b=await(await api('/storage/v1/object/authenticated/media/'+m)).blob();await cache.put(url(m),new Response(b,{headers:{'Content-Type':b.type}}));sent[m]=1;keep('sent',sent);changed=true}catch(e){}}}
+  state.textContent='☁️ همگام شد · '+clock(Date.now());
+ }catch(e){state.textContent='⚠️ همگام‌سازی نشد: '+e.message;if(e.status==400){ses=null;localStorage.removeItem('u2_session');login()}}
+ busy=false;if(changed&&![...document.querySelectorAll('#view input,#view textarea')].some(i=>i.value))draw()}
+function login(){if(document.getElementById('login'))return;const o=el('div',null,{className:'full',id:'login'});o.style.zIndex=25;
+ const a=el('input',null,{type:'email',placeholder:'ایمیل',autocapitalize:'none'}),b=el('input',null,{type:'password',placeholder:'رمز حساب دفتر'}),m=el('small');
+ o.append(el('div','💞',{className:'env'}),el('h2','وصل شدن دو نفره'),a,b,el('button','ورود 🤍',{onclick:async()=>{m.textContent='…';try{await auth('password',{email:a.value.trim(),password:b.value});adopt();o.remove();draw();sync()}catch(e){m.textContent='ورود نشد: '+e.message}}}),el('button','فعلاً بدون اتصال',{onclick:()=>o.remove()}),m);document.body.append(o)}
+const menu1=menu;menu=()=>{menu1();const M=document.getElementById('menu');M.append(el('button',ses?'🔄 همگام‌سازی الان':'💞 وصل شدن دو نفره',{onclick:()=>{M.remove();ses?sync():login()}}))};
+document.getElementById('fab').onclick=()=>menu();
+addEventListener('online',sync);addEventListener('offline',sync);document.addEventListener('visibilitychange',()=>document.hidden||sync());setInterval(()=>document.hidden||sync(),20000);
+if(ses){me=ses.id;draw();sync()}else login();
 </script></body></html>
