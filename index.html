@@ -265,7 +265,7 @@ async function sync(){if(busy||!ses)return;if(!navigator.onLine){state.textConte
   if(Date.now()>ses.until)await auth('refresh_token',{refresh_token:ses.refresh});
   const cache=await caches.open('u2-media'),url=id=>location.origin+'/_blob/'+id;
   for(const id of Object.keys(queue)){const stamp=queue[id],v=items[id],m=mediaOf(v);let failed=false;step='ارسال متن';
-   if(m&&!sent[m]){const r=await cache.match(url(m));if(r)try{const b=await r.blob();await api('/storage/v1/object/media/'+m,{method:'POST',headers:{'Content-Type':b.type||'application/octet-stream','x-upsert':'true'},body:b});sent[m]=1;keep('sent',sent)}catch(e){failed=true;bad=e.message}}
+   if(m&&!sent[m]){const r=await cache.match(url(m));if(r)try{const b=await r.blob();await api('/storage/v1/object/media/'+m,{method:'POST',headers:{'Content-Type':b.type||'application/octet-stream','x-upsert':'true'},body:await b.arrayBuffer()});sent[m]=1;keep('sent',sent)}catch(e){failed=true;bad=e.message}}
    const data=v?{...v}:null;if(data)delete data.got;
    await api('/rest/v1/items',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({id,data})});
    if(!failed&&queue[id]==stamp){delete queue[id];keep('queue',queue)}}
