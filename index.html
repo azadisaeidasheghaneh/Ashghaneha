@@ -128,10 +128,10 @@ const poems=[...verses,'چای که دم می‌کشد\nنام تو\nاز بخا
 const fals=[['الا یا ایها الساقی ادر کأساً و ناولها\nکه عشق آسان نمود اول ولی افتاد مشکل‌ها','سختی‌ها بخشی از راه‌اند؛ با حوصله کنار هم بمانید.'],['مژده ای دل که مسیحا نفسی می‌آید\nکه ز انفاس خوشش بوی کسی می‌آید','خبر خوشی در راه است.'],['یوسف گمگشته بازآید به کنعان غم مخور\nکلبهٔ احزان شود روزی گلستان غم مخور','امیدت را نگه دار؛ دلتنگی ماندنی نیست.'],['دوش وقت سحر از غصه نجاتم دادند\nواندر آن ظلمت شب آب حیاتم دادند','گشایشی نزدیک است.'],['دل می‌رود ز دستم صاحب‌دلان خدا را\nدردا که راز پنهان خواهد شد آشکارا','حرف دلت را با مهربانی بگو.'],['درخت دوستی بنشان که کام دل به بار آرد\nنهال دشمنی برکن که رنج بی‌شمار آرد','امروز دلخوری را کنار بگذار.'],['سال‌ها دل طلب جام جم از ما می‌کرد\nوآنچه خود داشت ز بیگانه تمنا می‌کرد','آنچه دنبالش هستی نزدیک توست.'],['رسید مژده که ایام غم نخواهد ماند\nچنان نماند چنین نیز هم نخواهد ماند','این روزها هم می‌گذرند.'],['فاش می‌گویم و از گفتهٔ خود دلشادم\nبندهٔ عشقم و از هر دو جهان آزادم','با دلت روراست باش.'],['در ازل پرتو حسنت ز تجلی دم زد\nعشق پیدا شد و آتش به همه عالم زد','عشق را جدی و عزیز بدار.']];
 let pending=null,draft=null;
 const blob=id=>'/_blob/'+encodeURIComponent(id);
-const show=(src,video)=>el(video?'video':'img',null,{src,controls:true,playsInline:true,className:'media'});
+const show=(src,video)=>el(video=='a'?'audio':video?'video':'img',null,{src,controls:true,playsInline:true,className:'media'});
 function picker(accept,cb,label){const i=el('input',null,{type:'file',accept,hidden:true});i.onchange=()=>i.files[0]&&cb(i.files[0]);const w=el('div');w.append(i,el('button',label,{onclick:()=>i.click()}));return w}
 const form0=form;form=(f,done)=>{const box=form0(f,done);if(assets&&tab!='home'&&items['name_'+me]){const pre=el('div');box.insertBefore(picker('image/*,video/*',file=>{pending={file,tab};pre.replaceChildren(show(URL.createObjectURL(file),file.type.startsWith('video')))},'📎 عکس یا فیلم این خاطره'),box.lastChild);box.insertBefore(pre,box.lastChild)}return box};
-const add0=add;add=async(type,o)=>{const p=pending&&pending.tab==tab&&type!='reply'?pending:null;if(p){pending=null;try{const r=await assets.upload(p.file);o={...o,media:r.id,video:p.file.type.startsWith('video')}}catch(e){add0(type,o);alertBox('متن ثبت شد ولی فایل آپلود نشد: '+e.message);return}}add0(type,o)};
+const add0=add;add=async(type,o)=>{const p=pending&&pending.tab==tab&&type!='reply'?pending:null;if(p){pending=null;try{const r=await assets.upload(p.file);o={...o,media:r.id,video:p.file.type.startsWith('audio')?'a':p.file.type.startsWith('video')}}catch(e){add0(type,o);alertBox('متن ثبت شد ولی فایل آپلود نشد: '+e.message);return}}add0(type,o)};
 const card0=card;card=(id,v)=>{const c=card0(id,v);if(v.media&&!(v.type=='letter'&&v.by!=me&&v.open>new Date().toISOString().slice(0,10)))c.insertBefore(show(blob(v.media),v.video),c.lastChild);return c};
 function place(img,p){img.style.objectPosition=p.x+'% '+p.y+'%';img.style.transformOrigin=p.x+'% '+p.y+'%';img.style.transform='scale('+p.z+')'}
 cover=V=>{const k=tab,saved=items['photo_'+k],d=draft&&draft.tab==k?draft:null,p=d||saved,c=el('div',null,{className:'cover'});
@@ -168,7 +168,7 @@ const unseen=k=>all(k=='home'?'think':k).filter(([,v])=>v.by!=me&&v.at>+(pref('s
 function menu(){document.getElementById('menu')?.remove();const M=el('div',null,{id:'menu'}),close=()=>M.remove();
  M.append(el('button','✕ بستن',{onclick:close}));
  const q=el('input',null,{placeholder:'🔍 جستجو در نوشته‌ها…'}),res=el('div'),g=el('div',null,{className:'grid'});
- q.oninput=()=>{res.replaceChildren();const t=q.value.trim();if(t)Object.values(items).filter(v=>tabs[v.type]&&v.text?.includes(t)&&!(v.type=='letter'&&v.by!=me&&v.open>new Date().toISOString().slice(0,10))).slice(0,20).forEach(v=>res.append(el('button',tabs[v.type]+': '+v.text.slice(0,50),{onclick:()=>{close();go(v.type)}})))};
+ q.oninput=()=>{res.replaceChildren();const t=q.value.trim();if(t)Object.values(items).filter(v=>tabs[v.type]&&v.text?.includes(t)&&!((v.type=='capsule'||(v.type=='letter'&&v.by!=me))&&v.open>new Date().toISOString().slice(0,10))).slice(0,20).forEach(v=>res.append(el('button',tabs[v.type]+': '+v.text.slice(0,50),{onclick:()=>{close();go(v.type)}})))};
  for(const [k,t] of Object.entries(tabs)){const n=unseen(k);g.append(el('button',t+(n?' ('+n.toLocaleString('fa')+' تازه)':''),{className:k==tab?'on':'',onclick:()=>{close();go(k)}}))}
  const set=(label,fn)=>el('button',label,{onclick:()=>{fn();draw();menu()}}),list=pref('view')=='list',still=pref('still')=='1',big=pref('big')=='1';
  const sel=el('select');for(const [k,t] of [['auto','فصل: خودکار (طبق تقویم)'],...Object.entries(seasons).map(([k,s])=>[k,s.n])])sel.append(el('option',t,{value:k}));sel.value=pref('season')||'auto';sel.onchange=()=>{pref('season',sel.value);draw()};
@@ -190,7 +190,7 @@ const jd=d=>+new Intl.DateTimeFormat('en-u-ca-persian',{day:'numeric'}).format(d
 const shift=(d,n)=>{const x=new Date(d);x.setHours(12,0,0,0);x.setDate(x.getDate()+n);return x};
 const labels={think:'💭 یادش افتاد',hug:'🫂 بغل فرستاد',kiss:'😘 بوسه فرستاد',reply:'↩︎ پاسخ'};
 const events=()=>Object.entries(items).filter(([,v])=>v.at&&(tabs[v.type]||labels[v.type])).sort((a,b)=>a[1].at-b[1].at);
-const locked=v=>v.type=='letter'&&v.by!=me&&v.open>new Date().toISOString().slice(0,10);
+const locked=v=>((v.type=='letter'&&v.by!=me)||v.type=='capsule')&&v.open>new Date().toISOString().slice(0,10);
 const card1=card;card=(id,v)=>{const c=card1(id,v);c.firstChild.textContent+=' · '+clock(v.at);return c};
 function calendar(V){const first=shift(month,1-jd(month)),days=[first];
  for(let d=shift(first,1);jd(d)!=1;d=shift(d,1))days.push(d);
@@ -217,7 +217,7 @@ function namesPage(V){const box=el('article'),mine=el('input'),love=el('input');
   el('button','ذخیره 🤍',{className:'on',onclick:()=>{const a=mine.value.trim(),b=love.value.trim();if(!a)return;mine.value=love.value='';put('name_'+me,{type:'name',text:a});put('nick_'+me,b?{type:'name',text:b}:null);heart('💍')}}),
   el('button','⇄ جابه‌جا کردن این دو',{onclick:()=>{[mine.value,love.value]=[love.value,mine.value]}}));
  V.append(box)}
-const hidden=v=>v.type=='letter'&&v.open>new Date().toISOString().slice(0,10);
+const hidden=v=>(v.type=='letter'||v.type=='capsule')&&v.open>new Date().toISOString().slice(0,10);
 const kindOf=v=>v.type=='reply'?items[v.ref]?.type:['think','hug','kiss'].includes(v.type)?'home':v.type;
 function surprise(list){const o=el('div',null,{className:'full',id:'gift'});
  const open=el('button','با عشق بازش کن 💞',{onclick:()=>{o.replaceChildren();for(let i=0;i<18;i++)setTimeout(()=>heart(['💗','🌹','✨'][i%3]),i*120);
@@ -260,10 +260,10 @@ function adopt(){me=ses.id;for(const [id,v] of Object.entries(items)){if(v.by=='
   const m=/^(name|nick)_local$/.exec(id);if(m){items[m[1]+'_'+me]=v;delete items[id];delete queue[id];queue[m[1]+'_'+me]=Date.now()}else if(['start','meet'].includes(id)||id.startsWith('photo_'))queue[id]=Date.now()}
  store();keep('queue',queue)}
 const mediaOf=v=>v&&(v.media||(v.type=='photo'?v.text:null));
-async function sync(){if(!ses){state.textContent='نسخه ۵ · وصل نیستی؛ از منو «وصل شدن دو نفره» را بزن';return}
- if(busy){state.textContent='نسخه ۵ · ⏳ در حال همگام‌سازی ('+step+')';return}
- if(!navigator.onLine){state.textContent='نسخه ۵ · ✈️ آفلاین؛ '+Object.keys(queue).length.toLocaleString('fa')+' مورد منتظر ارسال';return}
- busy=true;let changed=false,bad='';step='ورود';state.textContent='نسخه ۵ · ⏳ در حال همگام‌سازی…';
+async function sync(){if(!ses){state.textContent='نسخه ۶ · وصل نیستی؛ از منو «وصل شدن دو نفره» را بزن';return}
+ if(busy){state.textContent='نسخه ۶ · ⏳ در حال همگام‌سازی ('+step+')';return}
+ if(!navigator.onLine){state.textContent='نسخه ۶ · ✈️ آفلاین؛ '+Object.keys(queue).length.toLocaleString('fa')+' مورد منتظر ارسال';return}
+ busy=true;let changed=false,bad='';step='ورود';state.textContent='نسخه ۶ · ⏳ در حال همگام‌سازی…';
  const redraw=()=>{if(changed&&![...document.querySelectorAll('#view input,#view textarea')].some(i=>i.value)){changed=false;draw()}};
  try{
   if(Date.now()>ses.until)await auth('refresh_token',{refresh_token:ses.refresh});
@@ -277,14 +277,14 @@ async function sync(){if(!ses){state.textContent='نسخه ۵ · وصل نیست
     if(!data){if(old){delete items[id];changed=true}}else if(!old||JSON.stringify(Object.entries(old).sort())!=JSON.stringify(Object.entries(data).sort())){items[id]={...data,got:Date.now()};changed=true}}
    if(rows.length<500)break}
   if(changed)store();redraw();
-  step='عکس و فیلم';state.textContent='نسخه ۵ · ☁️ متن‌ها همگام شد؛ ⏳ عکس و فیلم…';
+  step='عکس و فیلم';state.textContent='نسخه ۶ · ☁️ متن‌ها همگام شد؛ ⏳ عکس و فیلم…';
   const cache=await caches.open('u2-media'),url=id=>location.origin+'/_blob/'+id;
   for(const v of Object.values(items)){const m=mediaOf(v);if(!m)continue;try{const r=await cache.match(url(m));
     if(r&&!sent[m]){const b=await r.blob();await api('/storage/v1/object/media/'+m,{method:'POST',headers:{'Content-Type':b.type||'application/octet-stream','x-upsert':'true'},body:await b.arrayBuffer()},120000);sent[m]=1;keep('sent',sent)}
     else if(!r){const b=await(await api('/storage/v1/object/authenticated/media/'+m,{},120000)).blob();await cache.put(url(m),new Response(b,{headers:{'Content-Type':b.type}}));sent[m]=1;keep('sent',sent);changed=true}
    }catch(e){bad=e.message}}
-  state.textContent='نسخه ۵ · '+(bad?'⚠️ متن‌ها همگام شد، عکس/فیلم نه: '+bad:'☁️ همگام شد · '+clock(Date.now()));
- }catch(e){state.textContent='نسخه ۵ · ⚠️ نشد ('+step+'): '+e.message;if(e.status==400){ses=null;localStorage.removeItem('u2_session');login()}}
+  state.textContent='نسخه ۶ · '+(bad?'⚠️ متن‌ها همگام شد، عکس/فیلم نه: '+bad:'☁️ همگام شد · '+clock(Date.now()));
+ }catch(e){state.textContent='نسخه ۶ · ⚠️ نشد ('+step+'): '+e.message;if(e.status==400){ses=null;localStorage.removeItem('u2_session');login()}}
  busy=false;redraw()}
 function login(){if(document.getElementById('login'))return;const o=el('div',null,{className:'full',id:'login'});o.style.zIndex=25;
  const a=el('input',null,{type:'email',placeholder:'ایمیل',autocapitalize:'none'}),b=el('input',null,{type:'password',placeholder:'رمز حساب دفتر'}),m=el('small');
@@ -293,4 +293,22 @@ const menu1=menu;menu=()=>{menu1();const M=document.getElementById('menu');M.app
 document.getElementById('fab').onclick=()=>menu();
 addEventListener('online',sync);addEventListener('offline',sync);document.addEventListener('visibilitychange',()=>document.hidden||sync());setInterval(()=>document.hidden||sync(),20000);
 if(ses){me=ses.id;draw();sync()}else login();
+</script><script>
+tabs.capsule='⏳ کپسول زمان';art.capsule=['#7a3b1e','#1f0d08'];
+const upload0=assets.upload;assets={upload:async f=>{if(/^image\/(?!gif)/.test(f.type))try{const i=new Image(),u=URL.createObjectURL(f);i.src=u;await i.decode();const k=Math.min(1,1600/Math.max(i.width,i.height)),c=el('canvas',null,{width:Math.round(i.width*k),height:Math.round(i.height*k)});c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);
+ const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(b&&b.size<f.size)f=new File([b],'p.jpg',{type:'image/jpeg'})}catch(e){}return upload0(f)}};
+const form2=form;form=(fields,done)=>{const box=form2(fields,done);if(tab=='home'||fields[0][0]=='پاسخت…'||!window.MediaRecorder)return box;
+ const pre=el('div'),btn=el('button','🎙 ضبط پیام صوتی');let rec=null;
+ btn.onclick=async()=>{if(rec){rec.stop();return}try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[],t=tab;rec=new MediaRecorder(st);rec.ondataavailable=e=>parts.push(e.data);
+   rec.onstop=()=>{st.getTracks().forEach(x=>x.stop());const type=(rec.mimeType||'audio/mp4').split(';')[0],file=new File(parts,'voice',{type});rec=null;btn.textContent='🎙 ضبط دوباره';pending={file,tab:t};pre.replaceChildren(show(URL.createObjectURL(file),'a'),el('small','برای فرستادن، یک جمله بنویس و «ثبت» را بزن.'))};
+   rec.start();btn.textContent='⏹ پایان ضبط'}catch(e){rec=null;pre.textContent='به میکروفون دسترسی داده نشد.'}};
+ box.insertBefore(btn,box.lastChild);box.insertBefore(pre,box.lastChild);return box};
+const card2=card;card=(id,v)=>{if(v.type!='capsule'||!locked(v))return card2(id,v);const c=el('article');c.append(el('small',who(v.by)+' · '+fmt(v.at)),el('div','🔒 این کپسول '+fmt(v.open)+' باز می‌شود.'));
+ if(v.by==me){const x=el('button','حذف',{onclick:()=>x.dataset.s?put(id,null):(x.dataset.s=1,x.textContent='مطمئنی؟')});c.append(x)}return c};
+const draw4=draw;draw=()=>{draw4();if(!ready||!items['name_'+me])return;const V=$('view');
+ if(tab=='capsule')V.insertBefore(form([['چیزی برای آینده‌مان…','area'],['تاریخ باز شدن','date']],([text,open])=>{if(!open)return alertBox('تاریخ باز شدن را انتخاب کن.');add('capsule',{text,open})}),V.querySelector('article:not(.verse)'));
+ if(tab=='home'){const md=t=>fmt(t,{month:'numeric',day:'numeric'}),yr=t=>fmt(t,{year:'numeric'}),now=Date.now();
+  const old=Object.entries(items).filter(([,v])=>v.at&&v.text&&tabs[v.type]&&!locked(v)&&((md(v.at)==md(now)&&yr(v.at)!=yr(now))||new Date(v.at).toDateString()==new Date(now-30*864e5).toDateString()));
+  if(old.length){const at=V.querySelector('.big');V.insertBefore(el('b','🕊 در چنین روزی…'),at);old.slice(0,3).forEach(([id,v])=>V.insertBefore(card(id,v),at))}}};
+draw();
 </script></body></html>
